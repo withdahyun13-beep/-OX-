@@ -55,7 +55,7 @@
     if (location.hash === "#wrong") {
       if (state.mode !== "wrong") { state.mode = "wrong"; state.week = null; state.wrong = wrongQuestions(); state.review = {}; state.idx = 0; }
       showQuiz();
-    } else if (location.hash === "#exam" && examQs().length) {
+    } else if (location.hash === "#exam") {
       if (state.mode !== "exam") { state.mode = "exam"; state.week = null; state.idx = firstUnsolvedIn(examQs()); }
       showQuiz();
     } else if (w !== null && weeks().indexOf(w) >= 0) {
@@ -96,19 +96,19 @@
     });
 
     var ex = examQs(), eBox = $("examBox"); eBox.textContent = "";
-    if (ex.length) {
+    {
       var eSolved = 0, eRight = 0;
       ex.forEach(function (x) { if (progress[x.id]) { eSolved++; if (progress[x.id] === x.answer) eRight++; } });
       var c = document.createElement("a"); c.className = "wcard examcard"; c.href = "#exam";
       var cm = document.createElement("div"); cm.className = "wc-main";
-      var ct = document.createElement("b"); ct.textContent = "중간고사 대비 실전 연습";
+      var ct = document.createElement("b"); ct.textContent = "기말고사 대비 실전 연습";
       var ci = document.createElement("span");
-      ci.textContent = "1~11강 전 범위 · " + ex.length + "문항" + (eSolved ? " · " + eSolved + "문항 풀었어요 · 맞힌 문제 " + eRight : "");
+      ci.textContent = !ex.length ? "문제를 준비하고 있어요" : ex.length + "문항" + (eSolved ? " · " + eSolved + "문항 풀었어요 · 맞힌 문제 " + eRight : "");
       cm.append(ct, ci);
       var cg = document.createElement("div"); cg.className = "wc-go";
-      cg.textContent = !eSolved ? "시작하기 →" : eSolved < ex.length ? "이어 풀기 →" : "다 풀었어요 ✓";
+      cg.textContent = !ex.length ? "준비 중" : !eSolved ? "시작하기 →" : eSolved < ex.length ? "이어 풀기 →" : "다 풀었어요 ✓";
       var cb = document.createElement("div"); cb.className = "bar";
-      var cf = document.createElement("i"); cf.style.width = Math.round(eSolved / ex.length * 100) + "%";
+      var cf = document.createElement("i"); cf.style.width = (ex.length ? Math.round(eSolved / ex.length * 100) : 0) + "%";
       cb.appendChild(cf);
       c.append(cm, cg, cb);
       eBox.appendChild(c);
@@ -144,10 +144,10 @@
 
     var wrongMode = state.mode === "wrong", examMode = state.mode === "exam";
     var qs = list();
-    $("weekTitle").textContent = wrongMode ? "틀린 문제 다시 풀기" : examMode ? "중간고사 대비 실전 연습" : weekLabel(state.week);
+    $("weekTitle").textContent = wrongMode ? "틀린 문제 다시 풀기" : examMode ? "기말고사 대비 실전 연습" : weekLabel(state.week);
     if (!qs.length) {
       $("card").hidden = true; $("empty").hidden = false; $("dots").textContent = ""; $("score").textContent = "";
-      $("empty").textContent = wrongMode ? "틀린 문제가 없어요. 주차별 문제를 먼저 풀어 보세요." : "아직 등록된 문제가 없어요.";
+      $("empty").textContent = wrongMode ? "틀린 문제가 없어요. 주차별 문제를 먼저 풀어 보세요." : examMode ? "기말고사 대비 문제를 준비하고 있어요." : "아직 등록된 문제가 없어요.";
       return;
     }
     if (state.idx >= qs.length) state.idx = qs.length - 1;
