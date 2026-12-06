@@ -275,3 +275,10 @@ details.help ol{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:col
 .examcard{--c-bg:#FFF1E8;--c-bd:#FFD2B8;--c-ink:#B4532A;margin-top:6px;background:linear-gradient(135deg,#FFF1E8 0%,#FDECF0 100%)}
 .examcard b{font-size:20px}
 .wcard b,.wcard span{word-break:keep-all}
+
+/* final practice + its wrong-answer review side by side */
+#examBox{grid-template-columns:1fr 1fr}
+#examBox .wcard{margin-top:6px;grid-template-columns:1fr;align-content:start}
+#examBox .wcard b{font-size:18px}
+#examBox .wc-go{justify-self:start}
+@media (max-width:380px){#examBox{grid-template-columns:1fr}}

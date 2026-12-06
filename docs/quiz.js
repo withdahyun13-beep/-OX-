@@ -3,7 +3,8 @@
   var data = { weekTitles: {}, questions: [] };
   // mode "week": one week's questions; mode "wrong": every question answered wrong so far.
   // In "wrong" mode, answers for this round live in state.review so each one can be retried.
-  var state = { mode: "week", week: null, idx: 0, wrong: [], review: {} };
+  // wrongScope: "week" reviews wrong answers from the weekly sets, "exam" from the final practice set.
+  var state = { mode: "week", week: null, idx: 0, wrong: [], review: {}, wrongScope: "week" };
   var progress = {};
 
   function $(id) { return document.getElementById(id); }
@@ -36,8 +37,9 @@
     for (var i = 0; i < qs.length; i++) if (!progress[qs[i].id]) return i;
     return 0;
   }
-  function wrongQuestions() {
-    return data.questions.concat(examQs()).filter(function (q) { return progress[q.id] && progress[q.id] !== q.answer; });
+  function wrongQuestions(scope) {
+    var pool = scope === "exam" ? examQs() : data.questions;
+    return pool.filter(function (q) { return progress[q.id] && progress[q.id] !== q.answer; });
   }
   function list() { return state.mode === "wrong" ? state.wrong : state.mode === "exam" ? examQs() : qsOf(state.week); }
   function pickOf(q) { return state.mode === "wrong" ? state.review[q.id] : progress[q.id]; }
@@ -47,13 +49,18 @@
     render();
   }
 
-  // "#w2" opens week 2, "#exam" the midterm practice set, "#wrong" the wrong-answer review;
+  // "#w2" opens week 2, "#exam" the final practice set, "#wrong" / "#examwrong" the wrong-answer
+  // reviews for the weekly sets / the final practice set;
   // anything else shows the week list
   function route() {
     var m = location.hash.match(/^#w(\d+)$/);
     var w = m ? parseInt(m[1], 10) : null;
-    if (location.hash === "#wrong") {
-      if (state.mode !== "wrong") { state.mode = "wrong"; state.week = null; state.wrong = wrongQuestions(); state.review = {}; state.idx = 0; }
+    if (location.hash === "#wrong" || location.hash === "#examwrong") {
+      var scope = location.hash === "#examwrong" ? "exam" : "week";
+      if (state.mode !== "wrong" || state.wrongScope !== scope) {
+        state.mode = "wrong"; state.wrongScope = scope; state.week = null;
+        state.wrong = wrongQuestions(scope); state.review = {}; state.idx = 0;
+      }
       showQuiz();
     } else if (location.hash === "#exam") {
       if (state.mode !== "exam") { state.mode = "exam"; state.week = null; state.idx = firstUnsolvedIn(examQs()); }
@@ -113,15 +120,26 @@
       c.append(cm, cg, cb);
       eBox.appendChild(c);
     }
+    var nExWrong = wrongQuestions("exam").length;
+    var xw = document.createElement("a");
+    xw.className = "wcard wrongcard examwrong" + (nExWrong ? "" : " none"); xw.href = "#examwrong";
+    var xm = document.createElement("div"); xm.className = "wc-main";
+    var xt = document.createElement("b"); xt.textContent = "실전 오답 다시 풀기";
+    var xi = document.createElement("span");
+    xi.textContent = nExWrong ? "실전 연습에서 틀린 " + nExWrong + "문제" : "아직 틀린 문제가 없어요";
+    xm.append(xt, xi);
+    var xg = document.createElement("div"); xg.className = "wc-go"; xg.textContent = nExWrong ? "다시 풀기 →" : "✓";
+    xw.append(xm, xg);
+    eBox.appendChild(xw);
 
-    var nWrong = wrongQuestions().length;
+    var nWrong = wrongQuestions("week").length;
     var box = $("wrongBox"); box.textContent = "";
     var r = document.createElement("a");
     r.className = "wcard wrongcard" + (nWrong ? "" : " none"); r.href = "#wrong";
     var rm = document.createElement("div"); rm.className = "wc-main";
     var rt = document.createElement("b"); rt.textContent = "틀린 문제 다시 풀기";
     var ri = document.createElement("span");
-    ri.textContent = nWrong ? "전체에서 틀린 " + nWrong + "문제" : "아직 틀린 문제가 없어요";
+    ri.textContent = nWrong ? "주차별 문제에서 틀린 " + nWrong + "문제" : "아직 틀린 문제가 없어요";
     rm.append(rt, ri);
     var rg = document.createElement("div"); rg.className = "wc-go"; rg.textContent = nWrong ? "다시 풀기 →" : "✓";
     r.append(rm, rg);
@@ -144,10 +162,10 @@
 
     var wrongMode = state.mode === "wrong", examMode = state.mode === "exam";
     var qs = list();
-    $("weekTitle").textContent = wrongMode ? "틀린 문제 다시 풀기" : examMode ? "기말고사 대비 실전 연습" : weekLabel(state.week);
+    $("weekTitle").textContent = wrongMode ? (state.wrongScope === "exam" ? "실전 오답 다시 풀기" : "틀린 문제 다시 풀기") : examMode ? "기말고사 대비 실전 연습" : weekLabel(state.week);
     if (!qs.length) {
       $("card").hidden = true; $("empty").hidden = false; $("dots").textContent = ""; $("score").textContent = "";
-      $("empty").textContent = wrongMode ? "틀린 문제가 없어요. 주차별 문제를 먼저 풀어 보세요." : examMode ? "기말고사 대비 문제를 준비하고 있어요." : "아직 등록된 문제가 없어요.";
+      $("empty").textContent = wrongMode ? (state.wrongScope === "exam" ? "틀린 문제가 없어요. 기말고사 대비 실전 연습을 먼저 풀어 보세요." : "틀린 문제가 없어요. 주차별 문제를 먼저 풀어 보세요.") : examMode ? "기말고사 대비 문제를 준비하고 있어요." : "아직 등록된 문제가 없어요.";
       return;
     }
     if (state.idx >= qs.length) state.idx = qs.length - 1;
