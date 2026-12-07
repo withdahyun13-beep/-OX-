@@ -110,7 +110,8 @@
       var cm = document.createElement("div"); cm.className = "wc-main";
       var ct = document.createElement("b"); ct.textContent = "기말고사 대비 실전 연습";
       var ci = document.createElement("span");
-      ci.textContent = !ex.length ? "문제를 준비하고 있어요" : ex.length + "문항" + (eSolved ? " · " + eSolved + "문항 풀었어요 · 맞힌 문제 " + eRight : "");
+      var nCore = ex.filter(function (x) { return x.core; }).length;
+      ci.textContent = !ex.length ? "문제를 준비하고 있어요" : (nCore ? "시험 직전 핵심 " + nCore + "문항부터 · " : "") + "22강→12강 순 · 총 " + ex.length + "문항" + (eSolved ? " · " + eSolved + "문항 풀었어요 · 맞힌 문제 " + eRight : "");
       cm.append(ct, ci);
       var cg = document.createElement("div"); cg.className = "wc-go";
       cg.textContent = !ex.length ? "준비 중" : !eSolved ? "시작하기 →" : eSolved < ex.length ? "이어 풀기 →" : "다 풀었어요 ✓";
@@ -199,7 +200,10 @@
       dots.appendChild(d);
     });
 
-    $("qmeta").textContent = (wrongMode ? (q.exam ? "실전 연습" : weekLabel(q.week)) + " · " : "") + "문제 " + (state.idx + 1) + " / " + qs.length;
+    // exam questions show their lecture, and the must-see ones before the exam get a ★ 핵심 label
+    var where = q.exam ? (wrongMode ? "실전 연습 · " : "") + (q.core ? "★ 핵심 · " : "") + (q.lecture ? q.lecture + "강 · " : "")
+      : wrongMode ? weekLabel(q.week) + " · " : "";
+    $("qmeta").textContent = where + "문제 " + (state.idx + 1) + " / " + qs.length;
     $("qtext").textContent = q.text;
     var pick = pickOf(q);
     ["O", "X"].forEach(function (v) {
